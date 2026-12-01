@@ -47,5 +47,10 @@ app.*.map.json
 # Local machine paths
 /android/local.properties
 
+# Clave de firma: nunca al repositorio. El APK de dist/ sí se versiona.
+android/key.properties
+**/*.jks
+**/*.keystore
+
 # Extra design prototypes (optional local)
 # Keep flutter.md / index.html out of build noise if needed

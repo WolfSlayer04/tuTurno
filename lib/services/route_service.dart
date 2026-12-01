@@ -1,79 +1,33 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
-class RouteStep {
-  final String instruction;
-  final String roadName;
-  final double distanceMeters;
-  final double durationSeconds;
-
-  const RouteStep({
-    required this.instruction,
-    required this.roadName,
-    required this.distanceMeters,
-    required this.durationSeconds,
-  });
-
-  String get distanceLabel {
-    if (distanceMeters >= 1000) {
-      return '${(distanceMeters / 1000).toStringAsFixed(1)} km';
-    }
-    return '${distanceMeters.round()} m';
-  }
-}
-
-class RouteResult {
-  final List<LatLng> points;
-  final double distanceMeters;
-  final double durationSeconds;
-  final List<RouteStep> steps;
-
-  const RouteResult({
-    required this.points,
-    required this.distanceMeters,
-    required this.durationSeconds,
-    required this.steps,
-  });
-
-  String get distanceLabel {
-    if (distanceMeters >= 1000) {
-      return '${(distanceMeters / 1000).toStringAsFixed(1)} km';
-    }
-    return '${distanceMeters.round()} m';
-  }
-
-  String get durationLabel {
-    final minutes = (durationSeconds / 60).round().clamp(1, 999);
-    if (minutes < 60) return '$minutes min';
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    return '${h}h ${m}min';
-  }
-}
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
+import '../models/walking_route.dart';
 
 class RouteService {
-  /// Walking route via public OSRM. Falls back to a straight path if offline.
-  static Future<RouteResult> fetchRoute({
+  RouteService({ApiClient? api}) : _api = api ?? ApiClient();
+
+  final ApiClient _api;
+
+  static const _profiles = {'foot', 'bike', 'car'};
+
+  /// Caminata por OSRM (HTTPS + JSON). Si no hay red, línea recta.
+  Future<RouteResult> fetchRoute({
     required LatLng from,
     required LatLng to,
     String profile = 'foot',
   }) async {
+    if (!_finite(from) || !_finite(to)) return _fallback(from, to);
+    final safeProfile = _profiles.contains(profile) ? profile : 'foot';
     final url = Uri.parse(
-      'https://router.project-osrm.org/route/v1/$profile/'
+      'https://router.project-osrm.org/route/v1/$safeProfile/'
       '${from.longitude},${from.latitude};'
       '${to.longitude},${to.latitude}'
       '?overview=full&geometries=geojson&steps=true',
     );
 
     try {
-      final response = await http.get(url).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) {
-        return _fallback(from, to);
-      }
-
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final data = await _api.getJson(url);
       final routes = data['routes'] as List<dynamic>?;
       if (routes == null || routes.isEmpty) return _fallback(from, to);
 
@@ -134,12 +88,17 @@ class RouteService {
         durationSeconds: (route['duration'] as num?)?.toDouble() ?? 0,
         steps: steps,
       );
+    } on ApiException {
+      return _fallback(from, to);
     } catch (_) {
       return _fallback(from, to);
     }
   }
 
-  static RouteResult _fallback(LatLng from, LatLng to) {
+  bool _finite(LatLng point) =>
+      point.latitude.isFinite && point.longitude.isFinite;
+
+  RouteResult _fallback(LatLng from, LatLng to) {
     const distance = Distance();
     final meters = distance.as(LengthUnit.Meter, from, to);
     return RouteResult(
@@ -163,7 +122,7 @@ class RouteService {
     );
   }
 
-  static String _instructionEs(String type, String? modifier, String name) {
+  String _instructionEs(String type, String? modifier, String name) {
     final via = name.isEmpty ? '' : ' por $name';
     switch (type) {
       case 'depart':
@@ -194,7 +153,7 @@ class RouteService {
     }
   }
 
-  static String _modifierEs(String? modifier) {
+  String _modifierEs(String? modifier) {
     switch (modifier) {
       case 'left':
         return 'a la izquierda';

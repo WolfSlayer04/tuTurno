@@ -51,9 +51,11 @@ flutter run -d windows     # Desktop
 flutter run                # Emulador / teléfono conectado
 ```
 
-### Login demo
+### Login
 
-Cualquier correo y contraseña permiten entrar. El nombre del perfil se arma a partir del correo.
+La cuenta se crea en el teléfono. La contraseña no se guarda: solo una sal y un hash. Hay que usar al menos 8 caracteres, con una letra y un número. Al cerrar la app, la sesión y el historial de ese correo siguen en Hive.
+
+Google y la recuperación por correo quedan para Firebase Auth. Sin `google-services.json` el SDK no se enlaza; la pantalla Arquitectura muestra el reemplazo.
 
 ---
 
@@ -129,19 +131,37 @@ UI redondeada, sombras suaves y componentes reutilizables.
 
 ## Estructura del proyecto
 
+Arquitectura **MVVM** con **Provider**. La vista dibuja. El viewmodel prepara la pantalla. El repositorio y los servicios guardan datos y hablan con la red. `AppScope` crea cada objeto una vez. `AppRoutes` nombra el flujo de cuenta.
+
+BLoC haría el mismo corte con eventos y estados. Aquí `ChangeNotifier` alcanza: cada pantalla ya tiene su viewmodel.
+
 ```
 lib/
-  main.dart                 # Entrada + Provider
-  theme/                    # Colores, tipografía, radios, sombras
-  models/                   # Restaurant, Turn, Promotion, Notification
-  data/                     # MockData + catálogo de 60 restaurantes
-  state/app_state.dart      # Estado global y simulación dinámica
-  services/route_service.dart
-  widgets/                  # Botones, cards, badges, bottom nav...
-  screens/                  # Todas las pantallas
+  main.dart                 # Abre Hive y arranca
+  app/app_scope.dart        # Inyección de dependencias
+  app/app_routes.dart       # /, /login, /register, /app, /arquitectura
+  theme/                    # Colores, tipografía, radios
+  core/network/             # ApiClient: solo HTTPS
+  core/security/            # Validación, hash, OWASP
+  data/local/               # Hive
+  data/repositories/
+  viewmodels/
+  views/
+  services/                 # AuthService, RouteService
+  widgets/
 tools/
-  gen_restaurants.py        # Genera el catálogo
+  gen_restaurants.py
 ```
+
+| Tema | Dónde |
+|------|--------|
+| MVVM + Provider | `lib/views`, `lib/viewmodels`, `lib/app/app_scope.dart` |
+| Offline con Hive | `lib/data/local/local_database.dart` |
+| Red HTTPS | `lib/core/network/api_client.dart` |
+| Tema, rutas, DI, widgets, servicios, repositorios | `lib/theme`, `lib/app/app_routes.dart`, `lib/widgets`, `lib/services` |
+| Login, Firebase y OWASP | `lib/services/auth_service.dart` y Perfil → Arquitectura y seguridad |
+
+Hive está en el teléfono. MySQL iría en un servidor. Firestore sincronizaría la fila entre varios dispositivos. Esta entrega no tiene backend propio.
 
 ---
 
@@ -149,11 +169,13 @@ tools/
 
 | Paquete | Uso |
 |---------|-----|
-| `provider` | Estado global |
+| `provider` | Enlace entre vistas y viewmodels |
 | `google_fonts` | Inter / Poppins |
 | `flutter_map` + `latlong2` | Mapas |
-| `http` | Rutas OSRM |
+| `http` | GET HTTPS al router OSRM |
 | `url_launcher` | Abrir Google Maps |
+| `hive` / `hive_flutter` | Cuentas, sesión y turnos offline |
+| `crypto` | Hash de la contraseña con sal |
 
 ---
 
@@ -173,9 +195,9 @@ En **Mi turno** hay chips demo para simular cambios de estado. La fila también 
 ## Notas técnicas
 
 - Proyecto Android + iOS (`com.tuturno.tu_turno`)
-- Internet requerido para tiles del mapa, rutas e imágenes
-- Sin backend: datos y filas son dinámicos en memoria (demo)
-- Pensado como prototipo comercial listo para evolucionar a API real
+- Internet para teselas del mapa, rutas e imágenes. Sin red, la ruta a pie es una recta y la cuenta sigue en Hive
+- Android rechaza HTTP claro (`network_security_config.xml`, `allowBackup=false`)
+- El login de producción se cambia por Firebase Auth; el archivo `lib/services/firebase_login.dart` muestra las llamadas
 
 ---
 
@@ -193,6 +215,14 @@ Regenerar catálogo de restaurantes:
 ```bash
 python tools/gen_restaurants.py
 ```
+
+---
+
+## Documentación de arquitectura y APK
+
+La guía completa (arquitectura, datos, red, UI, seguridad, pruebas, permisos, versiones y liberación) está en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+El instalador Android listo para compartir está en `dist/tu-turno-1.0.0.apk` (APK universal firmado, `com.tuturno.tu_turno`, versión `1.0.0+1`).
 
 ---
 

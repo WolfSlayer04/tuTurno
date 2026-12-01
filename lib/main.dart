@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
-import 'screens/welcome_screen.dart';
-import 'state/app_state.dart';
+import 'app/app_routes.dart';
+import 'app/app_scope.dart';
+import 'data/local/local_database.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocalDatabase.instance.open();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -23,13 +24,13 @@ class TuTurnoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AppState(),
+    return AppScope(
       child: MaterialApp(
         title: 'Tu Turno',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const WelcomeScreen(),
+        initialRoute: AppRoutes.welcome,
+        onGenerateRoute: AppRoutes.onGenerate,
         color: AppColors.primary,
       ),
     );
