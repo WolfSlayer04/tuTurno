@@ -72,4 +72,49 @@ class Restaurant {
         return 'Fila cerrada';
     }
   }
+
+  // ---------------------------------------------------------- Firestore --
+
+  /// Serializa el catálogo para `restaurants/{id}` (sembrado con la CLI y
+  /// editables desde la consola de Firebase).
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'category': category,
+        'subcategory': subcategory,
+        'imageUrl': imageUrl,
+        'rating': rating,
+        'distance': distance,
+        'waitMinutes': waitMinutes,
+        'peopleWaiting': peopleWaiting,
+        'queueStatus': queueStatus.name,
+        'location': location,
+        'schedule': schedule,
+        'description': description,
+        'tags': tags,
+        'latitude': latitude,
+        'longitude': longitude,
+      };
+
+  factory Restaurant.fromMap(String id, Map<String, dynamic> map) =>
+      Restaurant(
+        id: id,
+        name: map['name'] as String? ?? '',
+        category: map['category'] as String? ?? '',
+        subcategory: map['subcategory'] as String? ?? '',
+        imageUrl: map['imageUrl'] as String? ?? '',
+        rating: (map['rating'] as num?)?.toDouble() ?? 0,
+        distance: map['distance'] as String? ?? '',
+        waitMinutes: (map['waitMinutes'] as num?)?.toInt() ?? 0,
+        peopleWaiting: (map['peopleWaiting'] as num?)?.toInt() ?? 0,
+        queueStatus: QueueStatus.values.firstWhere(
+          (s) => s.name == map['queueStatus'],
+          orElse: () => QueueStatus.open,
+        ),
+        location: map['location'] as String? ?? '',
+        schedule: map['schedule'] as String? ?? '',
+        description: map['description'] as String? ?? '',
+        tags: (map['tags'] as List?)?.map((e) => '$e').toList() ?? const [],
+        latitude: (map['latitude'] as num?)?.toDouble() ?? 0,
+        longitude: (map['longitude'] as num?)?.toDouble() ?? 0,
+      );
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
-import 'login_screen.dart';
-import 'register_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -24,40 +24,9 @@ class WelcomeScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       const Spacer(flex: 1),
-                      Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          color: AppColors.mint,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            const Icon(
-                              Icons.schedule_rounded,
-                              size: 42,
-                              color: AppColors.primary,
-                            ),
-                            Positioned(
-                              right: 18,
-                              bottom: 18,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.turquoise,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.people_alt_rounded,
-                                  size: 14,
-                                  color: AppColors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      // Logo principal de la app (misma imagen que el
+                      // icono del escritorio).
+                      const AppLogo(size: 132),
                       const SizedBox(height: 20),
                       Text(
                         'Tu Turno',
@@ -126,23 +95,11 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 24),
                       PrimaryButton(
                         label: 'Comenzar',
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const RegisterScreen(),
-                            ),
-                          );
-                        },
+                        onPressed: () => context.push('/register'),
                       ),
                       const SizedBox(height: 12),
                       TextButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
-                            ),
-                          );
-                        },
+                        onPressed: () => context.push('/login'),
                         child: Text(
                           'Ya tengo una cuenta',
                           style: GoogleFonts.inter(

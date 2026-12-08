@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../models/restaurant.dart';
+import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import 'queue_status_chip.dart';
@@ -12,11 +14,15 @@ class RestaurantCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool compact;
 
+  /// Muestra el botón de favorito (corazón) sobre la imagen.
+  final bool showFavoriteButton;
+
   const RestaurantCard({
     super.key,
     required this.restaurant,
     this.onTap,
     this.compact = false,
+    this.showFavoriteButton = true,
   });
 
   @override
@@ -64,7 +70,15 @@ class RestaurantCard extends StatelessWidget {
                   Positioned(
                     top: 12,
                     right: 12,
-                    child: WaitTimeBadge(minutes: restaurant.waitMinutes),
+                    child: Row(
+                      children: [
+                        WaitTimeBadge(minutes: restaurant.waitMinutes),
+                        if (showFavoriteButton) ...[
+                          const SizedBox(width: 8),
+                          _FavoriteButton(restaurant: restaurant),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -141,6 +155,45 @@ class RestaurantCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Corazón de favorito: guarda/quita el restaurante en Firestore
+/// (`users/{uid}/favorites`) y actualiza la UI al instante.
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({required this.restaurant});
+
+  final Restaurant restaurant;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final isFavorite = state.isFavorite(restaurant.id);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.read<AppState>().toggleFavorite(restaurant.id),
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(17),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Icon(
+          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          size: 19,
+          color: isFavorite ? AppColors.danger : AppColors.muted,
         ),
       ),
     );

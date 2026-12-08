@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OWASP M3 (comunicaciones inseguras): todo el tráfico de la app viaja por
+  HTTPS. El tráfico cleartext queda bloqueado de forma global; Firebase,
+  OpenStreetMap y OSRM ya sirven sus endpoints por TLS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

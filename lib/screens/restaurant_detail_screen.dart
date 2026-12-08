@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -8,7 +9,6 @@ import '../theme/app_radii.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/queue_status_chip.dart';
 import '../widgets/wait_time_badge.dart';
-import 'confirm_turn_screen.dart';
 import 'map_route_screen.dart';
 
 class RestaurantDetailScreen extends StatelessWidget {
@@ -171,19 +171,16 @@ class RestaurantDetailScreen extends StatelessWidget {
                         Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => MapRouteScreen(
-                                    restaurantName: restaurant.name,
-                                    restaurantAddress: restaurant.location,
-                                    destinationLat: restaurant.latitude,
-                                    destinationLng: restaurant.longitude,
-                                    imageUrl: restaurant.imageUrl,
-                                  ),
-                                ),
-                              );
-                            },
+                            onTap: () => context.push(
+                              '/map',
+                              extra: MapRouteArgs(
+                                restaurantName: restaurant.name,
+                                restaurantAddress: restaurant.location,
+                                destinationLat: restaurant.latitude,
+                                destinationLng: restaurant.longitude,
+                                imageUrl: restaurant.imageUrl,
+                              ),
+                            ),
                             borderRadius: AppRadii.card,
                             child: Ink(
                               padding: const EdgeInsets.all(16),
@@ -345,12 +342,7 @@ class RestaurantDetailScreen extends StatelessWidget {
                     );
                     return;
                   }
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ConfirmTurnScreen(restaurantId: restaurant.id),
-                    ),
-                  );
+                  context.push('/confirm-turn/${restaurant.id}');
                 },
               ),
             ),

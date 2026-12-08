@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,6 @@ import '../theme/app_colors.dart';
 import '../widgets/party_size_selector.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/wait_time_badge.dart';
-import 'main_shell.dart';
 
 class ConfirmTurnScreen extends StatefulWidget {
   final String restaurantId;
@@ -51,12 +51,12 @@ class _ConfirmTurnScreenState extends State<ConfirmTurnScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
               state.setBottomIndex(2);
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const MainShell()),
-                (_) => false,
-              );
+              // Se captura el router antes de cerrar el diálogo: una vez
+              // desmontado, el Context ya no puede navegar.
+              final router = GoRouter.of(context);
+              Navigator.of(context).pop();
+              router.go('/my-turn');
             },
             child: const Text('Ver mi turno'),
           ),
@@ -202,7 +202,9 @@ class _ConfirmTurnScreenState extends State<ConfirmTurnScreen> {
               const SizedBox(height: 10),
               SecondaryButton(
                 label: 'Cancelar',
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  context.canPop() ? context.pop() : context.go('/explore');
+                },
               ),
             ],
           ),

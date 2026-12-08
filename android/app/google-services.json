@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "437552845574",
+    "project_id": "tuturno-f6ea9",
+    "storage_bucket": "tuturno-f6ea9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437552845574:android:f5f44a0548bb5c019dc487",
+        "android_client_info": {
+          "package_name": "com.tuturno.tu_turno"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "437552845574-eqcqncpe2hme2sn2p0i78qkc3g3a5ner.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAX2YdkgGmueboboJl6bvSUoE1p8Cs_Rc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "437552845574-eqcqncpe2hme2sn2p0i78qkc3g3a5ner.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

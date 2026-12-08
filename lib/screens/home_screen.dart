@@ -1,35 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../data/mock_data.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/filter_sheet.dart';
 import '../widgets/restaurant_card.dart';
 import '../widgets/search_field.dart';
 import '../widgets/wait_time_badge.dart';
-import 'notifications_screen.dart';
-import 'promotions_screen.dart';
-import 'restaurant_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  /// Icono por nombre de categoría (incluye las del catálogo de la BD).
   IconData _categoryIcon(String name) {
     switch (name) {
-      case 'lunch_dining':
-        return Icons.lunch_dining_rounded;
-      case 'restaurant':
+      case 'Todas':
+        return Icons.grid_view_rounded;
+      case 'Mexicana':
         return Icons.restaurant_rounded;
-      case 'set_meal':
+      case 'Hamburguesas':
+        return Icons.lunch_dining_rounded;
+      case 'Sushi':
         return Icons.set_meal_rounded;
-      case 'rice_bowl':
+      case 'Mariscos':
         return Icons.rice_bowl_rounded;
-      case 'local_cafe':
+      case 'Cafeterías':
         return Icons.local_cafe_rounded;
-      case 'local_pizza':
+      case 'Pizza':
         return Icons.local_pizza_rounded;
-      case 'public':
+      case 'Internacional':
         return Icons.travel_explore_rounded;
       default:
         return Icons.restaurant_menu_rounded;
@@ -79,13 +80,7 @@ class HomeScreen extends StatelessWidget {
                         _IconBubble(
                           icon: Icons.notifications_none_rounded,
                           badge: state.unreadCount,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const NotificationsScreen(),
-                              ),
-                            );
-                          },
+                          onTap: () => context.push('/notifications'),
                         ),
                       ],
                     ),
@@ -108,13 +103,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const Spacer(),
                         TextButton(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const PromotionsScreen(),
-                              ),
-                            );
-                          },
+                          onPressed: () => context.push('/promotions'),
                           child: const Text('Promociones'),
                         ),
                       ],
@@ -122,26 +111,27 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     SearchField(
                       onChanged: state.setSearch,
-                      onFilterTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Filtros: distancia, tiempo y categoría'),
-                          ),
-                        );
-                      },
+                      onFilterTap: () => showFilterSheet(context),
                     ),
                     const SizedBox(height: 18),
                     SizedBox(
                       height: 92,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        itemCount: MockData.categories.length,
+                        itemCount: state.categories.length + 1,
                         separatorBuilder: (_, __) => const SizedBox(width: 10),
                         itemBuilder: (context, index) {
-                          final cat = MockData.categories[index];
-                          final selected = state.selectedCategory == cat.$1;
+                          // Primero "Todas" (limpia el filtro), luego las
+                          // categorías reales del catálogo (base de datos).
+                          final isAll = index == 0;
+                          final cat = isAll
+                              ? 'Todas'
+                              : state.categories[index - 1];
+                          final selected = isAll
+                              ? state.selectedCategory == null
+                              : state.selectedCategory == cat;
                           return GestureDetector(
-                            onTap: () => state.setCategory(cat.$1),
+                            onTap: () => state.setCategory(isAll ? null : cat),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
                               width: 86,
@@ -171,14 +161,14 @@ class HomeScreen extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(
-                                    _categoryIcon(cat.$2),
+                                    _categoryIcon(cat),
                                     color: selected
                                         ? AppColors.white
                                         : AppColors.turquoise,
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    cat.$1,
+                                    cat,
                                     textAlign: TextAlign.center,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -226,14 +216,7 @@ class HomeScreen extends StatelessWidget {
                   final restaurant = state.nearbyRestaurants[index];
                   return RestaurantCard(
                     restaurant: restaurant,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              RestaurantDetailScreen(restaurantId: restaurant.id),
-                        ),
-                      );
-                    },
+                    onTap: () => context.push('/restaurant/${restaurant.id}'),
                   );
                 },
               ),
@@ -255,14 +238,7 @@ class HomeScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final r = state.shortestWait[index];
                     return GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                RestaurantDetailScreen(restaurantId: r.id),
-                          ),
-                        );
-                      },
+                      onTap: () => context.push('/restaurant/${r.id}'),
                       child: Container(
                         width: 220,
                         padding: const EdgeInsets.all(12),

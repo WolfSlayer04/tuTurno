@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import '../data/mock_data.dart';
 import '../models/restaurant.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
@@ -13,7 +13,6 @@ import '../widgets/queue_status_chip.dart';
 import '../widgets/search_field.dart';
 import '../widgets/wait_time_badge.dart';
 import 'map_route_screen.dart';
-import 'restaurant_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -27,7 +26,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String? _selectedId;
   bool _listExpanded = false;
 
-  static const _user = LatLng(MockData.userLatitude, MockData.userLongitude);
+  /// Posición del usuario: la real (GPS) o el punto demo de Mérida.
+  LatLng get _user {
+    final state = context.read<AppState>();
+    return LatLng(state.userLatitude, state.userLongitude);
+  }
 
   void _fitToRestaurants(List<Restaurant> restaurants) {
     if (restaurants.isEmpty) {
@@ -365,28 +368,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: _SelectedRestaurantCard(
                         restaurant: current,
-                        onOpen: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => RestaurantDetailScreen(
-                                restaurantId: current.id,
-                              ),
-                            ),
-                          );
-                        },
-                        onRoute: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => MapRouteScreen(
-                                restaurantName: current.name,
-                                restaurantAddress: current.location,
-                                destinationLat: current.latitude,
-                                destinationLng: current.longitude,
-                                imageUrl: current.imageUrl,
-                              ),
-                            ),
-                          );
-                        },
+                        onOpen: () =>
+                            context.push('/restaurant/${current.id}'),
+                        onRoute: () => context.push(
+                          '/map',
+                          extra: MapRouteArgs(
+                            restaurantName: current.name,
+                            restaurantAddress: current.location,
+                            destinationLat: current.latitude,
+                            destinationLng: current.longitude,
+                            imageUrl: current.imageUrl,
+                          ),
+                        ),
                       ),
                     )
                   else if (restaurants.isEmpty)

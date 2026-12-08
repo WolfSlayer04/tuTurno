@@ -1,14 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/mock_data.dart';
 import '../services/route_service.dart';
+import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../widgets/primary_button.dart';
+
+/// Argumentos tipados para la ruta /map (pasados por `extra` en go_router).
+class MapRouteArgs {
+  final String restaurantName;
+  final String restaurantAddress;
+  final double destinationLat;
+  final double destinationLng;
+  final String? imageUrl;
+
+  const MapRouteArgs({
+    required this.restaurantName,
+    required this.restaurantAddress,
+    required this.destinationLat,
+    required this.destinationLng,
+    this.imageUrl,
+  });
+}
 
 class MapRouteScreen extends StatefulWidget {
   final String restaurantName;
@@ -43,7 +62,9 @@ class _MapRouteScreenState extends State<MapRouteScreen> {
   @override
   void initState() {
     super.initState();
-    _origin = const LatLng(MockData.userLatitude, MockData.userLongitude);
+    // Origen = ubicación real del usuario (o el punto demo si no hay permiso).
+    final appState = context.read<AppState>();
+    _origin = LatLng(appState.userLatitude, appState.userLongitude);
     _destination = LatLng(widget.destinationLat, widget.destinationLng);
     _loadRoute();
   }
@@ -167,7 +188,9 @@ class _MapRouteScreenState extends State<MapRouteScreen> {
                 children: [
                   _RoundIconButton(
                     icon: Icons.arrow_back_rounded,
-                    onTap: () => Navigator.pop(context),
+                    onTap: () {
+                      context.canPop() ? context.pop() : context.go('/explore');
+                    },
                   ),
                   const Spacer(),
                   _RoundIconButton(

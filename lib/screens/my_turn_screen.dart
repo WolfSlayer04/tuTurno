@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -332,20 +333,17 @@ class MyTurnScreen extends StatelessWidget {
                                 PrimaryButton(
                                   label: 'Cómo llegar',
                                   icon: Icons.directions_rounded,
-                                  onPressed: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => MapRouteScreen(
-                                          restaurantName: turn.restaurantName,
-                                          restaurantAddress:
-                                              turn.restaurantAddress,
-                                          destinationLat: turn.latitude,
-                                          destinationLng: turn.longitude,
-                                          imageUrl: turn.restaurantImage,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: () => context.push(
+                                    '/map',
+                                    extra: MapRouteArgs(
+                                      restaurantName: turn.restaurantName,
+                                      restaurantAddress:
+                                          turn.restaurantAddress,
+                                      destinationLat: turn.latitude,
+                                      destinationLng: turn.longitude,
+                                      imageUrl: turn.restaurantImage,
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 Text(

@@ -22,4 +22,29 @@ class Promotion {
     required this.imageUrl,
     required this.category,
   });
+
+  Map<String, dynamic> toMap() => {
+        'restaurantId': restaurantId,
+        'restaurantName': restaurantName,
+        'title': title,
+        'description': description,
+        'discount': discount,
+        'validity': validity,
+        'distance': distance,
+        'imageUrl': imageUrl,
+        'category': category,
+      };
+
+  factory Promotion.fromMap(String id, Map<String, dynamic> map) => Promotion(
+        id: id,
+        restaurantId: map['restaurantId'] as String? ?? '',
+        restaurantName: map['restaurantName'] as String? ?? '',
+        title: map['title'] as String? ?? '',
+        description: map['description'] as String? ?? '',
+        discount: map['discount'] as String? ?? '',
+        validity: map['validity'] as String? ?? '',
+        distance: map['distance'] as String? ?? '',
+        imageUrl: map['imageUrl'] as String? ?? '',
+        category: map['category'] as String? ?? '',
+      );
 }

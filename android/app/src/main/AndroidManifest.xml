@@ -1,9 +1,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Permisos de ubicación (punto 7 de la rúbrica): se piden en tiempo de
+         ejecución con permission_handler y solo para ordenar restaurantes por
+         distancia y trazar la ruta. `maxSdkVersion` no aplica: se usa la
+         ubicación aproximada (coarse) como respaldo de la precisa. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- El GPS no es obligatorio: sin él se usa la última ubicación conocida. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application
         android:label="Tu Turno"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config">
         <activity
             android:name=".MainActivity"
             android:exported="true"

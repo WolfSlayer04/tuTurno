@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../core/utils/validators.dart';
 import '../state/app_state.dart';
+import '../state/auth_viewmodel.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
-import 'main_shell.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,10 +18,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
-  bool _loading = false;
 
   @override
   void dispose() {
@@ -28,164 +30,203 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _login() async {
-    // Demo: cualquier correo y contraseña permiten entrar.
-    setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
-    context.read<AppState>().signIn(email: _email.text);
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
-      (_) => false,
+  void _openHome() {
+    context.read<AppState>().setBottomIndex(0);
+    // Navegación declarativa: el guard del router validará la sesión; si la
+    // sesión ya está disponible se entra directo al shell de pestañas.
+    if (context.read<AuthViewModel>().isAuthenticated) {
+      context.go('/home');
+    }
+  }
+
+  Future<void> _login() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final auth = context.read<AuthViewModel>();
+    final ok = await auth.signInWithEmail(
+      email: _email.text,
+      password: _password.text,
+    );
+    if (!mounted) return;
+    if (!ok) {
+      _showError(auth.errorMessage ?? 'No se pudo iniciar sesión');
+      return;
+    }
+    _openHome();
+  }
+
+  Future<void> _loginWithGoogle() async {
+    final auth = context.read<AuthViewModel>();
+    final ok = await auth.signInWithGoogle();
+    if (!mounted) return;
+    if (!ok) {
+      _showError(auth.errorMessage ?? 'No se pudo iniciar sesión con Google');
+      return;
+    }
+    _openHome();
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = _email.text.trim();
+    if (Validators.email(email) != null) {
+      _showError('Escribe un correo válido para recuperar tu contraseña');
+      return;
+    }
+    final auth = context.read<AuthViewModel>();
+    final ok = await auth.sendPasswordReset(email: email);
+    if (!mounted) return;
+    _showError(
+      ok
+          ? 'Te enviamos un correo para restablecer tu contraseña'
+          : auth.errorMessage ?? 'No se pudo enviar el correo',
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
+
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
         backgroundColor: AppColors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            context.canPop() ? context.pop() : context.go('/welcome');
+          },
         ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.mint,
-                        borderRadius: BorderRadius.circular(16),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Column(
+                    children: [
+                      const AppLogo(size: 76),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Tu Turno',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.schedule_rounded,
-                        color: AppColors.primary,
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  '¡Qué bueno tenerte de vuelta!',
+                  style: GoogleFonts.poppins(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Inicia sesión con tu correo y contraseña',
+                  style: GoogleFonts.inter(color: AppColors.muted),
+                ),
+                const SizedBox(height: 28),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  validator: Validators.email,
+                  decoration: const InputDecoration(
+                    labelText: 'Correo electrónico',
+                    hintText: 'tu@correo.com',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _password,
+                  obscureText: _obscure,
+                  autofillHints: const [AutofillHints.password],
+                  validator: Validators.required,
+                  decoration: InputDecoration(
+                    labelText: 'Contraseña',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Tu Turno',
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                '¡Qué bueno tenerte de vuelta!',
-                style: GoogleFonts.poppins(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Inicia sesión con cualquier correo y contraseña',
-                style: GoogleFonts.inter(color: AppColors.muted),
-              ),
-              const SizedBox(height: 28),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Correo electrónico',
-                  hintText: 'tu@correo.com',
-                  prefixIcon: Icon(Icons.mail_outline_rounded),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _password,
-                obscureText: _obscure,
-                decoration: InputDecoration(
-                  labelText: 'Contraseña',
-                  hintText: 'Cualquier contraseña',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                  suffixIcon: IconButton(
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
                     ),
                   ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Te enviaremos un enlace de recuperación'),
-                      ),
-                    );
-                  },
-                  child: const Text('¿Olvidaste tu contraseña?'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              PrimaryButton(
-                label: 'Iniciar sesión',
-                loading: _loading,
-                onPressed: _login,
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'o continúa con',
-                      style: GoogleFonts.inter(color: AppColors.muted, fontSize: 12),
-                    ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: auth.isLoading ? null : _forgotPassword,
+                    child: const Text('¿Olvidaste tu contraseña?'),
                   ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
-              const SizedBox(height: 18),
-              SecondaryButton(
-                label: 'Continuar con Google',
-                onPressed: _login,
-              ),
-              const SizedBox(height: 24),
-              Center(
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                ),
+                const SizedBox(height: 8),
+                PrimaryButton(
+                  label: 'Iniciar sesión',
+                  loading: auth.isLoading,
+                  onPressed: _login,
+                ),
+                const SizedBox(height: 18),
+                Row(
                   children: [
-                    Text(
-                      '¿No tienes cuenta? ',
-                      style: GoogleFonts.inter(color: AppColors.muted),
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'o continúa con',
+                        style: GoogleFonts.inter(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                        );
-                      },
-                      child: const Text('Regístrate'),
-                    ),
+                    const Expanded(child: Divider()),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                SecondaryButton(
+                  label: 'Continuar con Google',
+                  onPressed: _loginWithGoogle,
+                ),
+                const SizedBox(height: 24),
+                Center(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '¿No tienes cuenta? ',
+                        style: GoogleFonts.inter(color: AppColors.muted),
+                      ),
+                      TextButton(
+                        onPressed: () => context.pushReplacement('/register'),
+                        child: const Text('Regístrate'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),

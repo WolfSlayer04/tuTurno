@@ -30,4 +30,27 @@ class AppNotification {
       icon: icon,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+        'title': title,
+        'body': body,
+        'time': time.toIso8601String(),
+        'type': type.name,
+        'isRead': isRead,
+        'icon': icon,
+      };
+
+  factory AppNotification.fromMap(String id, Map<String, dynamic> map) =>
+      AppNotification(
+        id: id,
+        title: map['title'] as String? ?? '',
+        body: map['body'] as String? ?? '',
+        time: DateTime.tryParse('${map['time']}') ?? DateTime.now(),
+        type: NotificationType.values.firstWhere(
+          (t) => t.name == map['type'],
+          orElse: () => NotificationType.system,
+        ),
+        isRead: map['isRead'] as bool? ?? false,
+        icon: map['icon'] as String? ?? 'notifications',
+      );
 }

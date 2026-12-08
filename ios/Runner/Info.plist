@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tu Turno usa tu ubicación para mostrarte los restaurantes más cercanos, el tiempo de espera real de cada fila y la ruta a pie hasta tu turno.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Se usa únicamente mientras la app está en uso para mantenerte al tanto de la posición de tu turno.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Permite elegir una foto para tu perfil de Tu Turno.</string>
 </dict>
 </plist>

@@ -101,4 +101,71 @@ class Turn {
       longitude: longitude,
     );
   }
+
+  // ---------------------------------------------------------- Firestore --
+
+  /// Serializa a un mapa plano para `users/{uid}/turns|history/{id}`.
+  ///
+  /// Las fechas van como ISO-8601 (texto) para que el modelo siga siendo
+  /// puro y no dependa de `Timestamp` de Firebase.
+  Map<String, dynamic> toMap() => {
+        'restaurantId': restaurantId,
+        'restaurantName': restaurantName,
+        'restaurantImage': restaurantImage,
+        'restaurantAddress': restaurantAddress,
+        'turnNumber': turnNumber,
+        'partySize': partySize,
+        'position': position,
+        'totalInQueue': totalInQueue,
+        'estimatedMinutes': estimatedMinutes,
+        'status': status.name,
+        'joinedAt': joinedAt.toIso8601String(),
+        'lastUpdated': lastUpdated.toIso8601String(),
+        'waitDurationMinutes': waitDurationMinutes,
+        'latitude': latitude,
+        'longitude': longitude,
+      };
+
+  /// Reconstruye desde un documento de Firestore.
+  factory Turn.fromMap(String id, Map<String, dynamic> map) => Turn(
+        id: id,
+        restaurantId: map['restaurantId'] as String? ?? '',
+        restaurantName: map['restaurantName'] as String? ?? '',
+        restaurantImage: map['restaurantImage'] as String? ?? '',
+        restaurantAddress: map['restaurantAddress'] as String? ?? '',
+        turnNumber: map['turnNumber'] as String? ?? '',
+        partySize: _asInt(map['partySize'], 1),
+        position: _asInt(map['position']),
+        totalInQueue: _asInt(map['totalInQueue']),
+        estimatedMinutes: _asInt(map['estimatedMinutes']),
+        status: TurnStatus.values.firstWhere(
+          (s) => s.name == map['status'],
+          orElse: () => TurnStatus.waiting,
+        ),
+        joinedAt: DateTime.tryParse('${map['joinedAt']}') ?? DateTime.now(),
+        lastUpdated: DateTime.tryParse('${map['lastUpdated']}') ??
+            DateTime.tryParse('${map['joinedAt']}') ??
+            DateTime.now(),
+        waitDurationMinutes: map['waitDurationMinutes'] == null
+            ? null
+            : _asInt(map['waitDurationMinutes']),
+        latitude: _asDouble(map['latitude']),
+        longitude: _asDouble(map['longitude']),
+      );
+}
+
+/// Firestore REST devuelve los enteros como texto (`{"integerValue":"3"}`)
+/// y la SDK de Flutter como `int`; ambos formatos se toleran aquí.
+int _asInt(Object? value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? fallback;
+  return fallback;
+}
+
+double _asDouble(Object? value, [double fallback = 0]) {
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? fallback;
+  return fallback;
 }

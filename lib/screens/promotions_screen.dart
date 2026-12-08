@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -6,7 +7,6 @@ import '../data/mock_data.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/promotion_card.dart';
-import 'restaurant_detail_screen.dart';
 
 class PromotionsScreen extends StatefulWidget {
   const PromotionsScreen({super.key});
@@ -104,15 +104,7 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
                 final promo = promos[index];
                 return PromotionCard(
                   promotion: promo,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => RestaurantDetailScreen(
-                          restaurantId: promo.restaurantId,
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: () => context.push('/restaurant/${promo.restaurantId}'),
                 );
               },
             ),
